@@ -1,0 +1,107 @@
+{
+  "final_days": [
+    {
+      "method": "IForest log",
+      "TP": 27508,
+      "FP": 47557,
+      "FN": 195307,
+      "TN": 766376,
+      "precision": 0.3665,
+      "recall": 0.1235,
+      "fpr": 0.0584,
+      "f1": 0.1847,
+      "roc_auc": 0.8444,
+      "pr_auc": 0.4455
+    },
+    {
+      "method": "Z-score raw",
+      "TP": 79726,
+      "FP": 44645,
+      "FN": 143089,
+      "TN": 769288,
+      "precision": 0.641,
+      "recall": 0.3578,
+      "fpr": 0.0549,
+      "f1": 0.4593,
+      "roc_auc": 0.6838,
+      "pr_auc": 0.404
+    }
+  ],
+  "final_per_label": [
+    {
+      "Label": "BENIGN",
+      "rows": 813933,
+      "IForest log": 0.0584,
+      "Z-score raw": 0.0549
+    },
+    {
+      "Label": "Bot",
+      "rows": 1948,
+      "IForest log": 0.2731,
+      "Z-score raw": 0.0231
+    },
+    {
+      "Label": "DDoS",
+      "rows": 127995,
+      "IForest log": 0.2082,
+      "Z-score raw": 0.6207
+    },
+    {
+      "Label": "Infiltration",
+      "rows": 35,
+      "IForest log": 0.7429,
+      "Z-score raw": 0.4571
+    },
+    {
+      "Label": "PortScan",
+      "rows": 90694,
+      "IForest log": 0.0033,
+      "Z-score raw": 0.0023
+    },
+    {
+      "Label": "Web Attack - Brute Force",
+      "rows": 1470,
+      "IForest log": 0.0,
+      "Z-score raw": 0.0007
+    },
+    {
+      "Label": "Web Attack - Sql Injection",
+      "rows": 21,
+      "IForest log": 0.0,
+      "Z-score raw": 0.0
+    },
+    {
+      "Label": "Web Attack - XSS",
+      "rows": 652,
+      "IForest log": 0.0031,
+      "Z-score raw": 0.0245
+    }
+  ],
+  "final_benign_fpr_by_day": [
+    {
+      "Day": "Friday-DDoS",
+      "IForest log": 0.2923,
+      "Z-score raw": 0.2054
+    },
+    {
+      "Day": "Friday-Morning",
+      "IForest log": 0.0292,
+      "Z-score raw": 0.0409
+    },
+    {
+      "Day": "Friday-PortScan",
+      "IForest log": 0.0316,
+      "Z-score raw": 0.0351
+    },
+    {
+      "Day": "Thursday-Afternoon",
+      "IForest log": 0.0247,
+      "Z-score raw": 0.0291
+    },
+    {
+      "Day": "Thursday-Morning",
+      "IForest log": 0.027,
+      "Z-score raw": 0.0372
+    }
+  ]
+}

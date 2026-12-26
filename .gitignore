@@ -10,3 +10,4 @@ dist/
 !.env.example
 data/
 *.csv
+!backend/sample/*.csv
