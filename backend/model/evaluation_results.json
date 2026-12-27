@@ -103,5 +103,165 @@
       "IForest log": 0.027,
       "Z-score raw": 0.0372
     }
-  ]
+  ],
+  "severity_bands_test_days": [
+    {
+      "band": "None",
+      "rows": 1818017,
+      "attacks": 251549,
+      "benign": 1566468,
+      "attack_share": 0.138
+    },
+    {
+      "band": "Low",
+      "rows": 245683,
+      "attacks": 171155,
+      "benign": 74528,
+      "attack_share": 0.697
+    },
+    {
+      "band": "Medium",
+      "rows": 1020,
+      "attacks": 31,
+      "benign": 989,
+      "attack_share": 0.03
+    },
+    {
+      "band": "High",
+      "rows": 2836,
+      "attacks": 2795,
+      "benign": 41,
+      "attack_share": 0.986
+    },
+    {
+      "band": "Critical",
+      "rows": 47,
+      "attacks": 18,
+      "benign": 29,
+      "attack_share": 0.383
+    }
+  ],
+  "severity_by_label_test_days": [
+    {
+      "label": "BENIGN",
+      "None": 1566468,
+      "Low": 74528,
+      "Medium": 989,
+      "High": 41,
+      "Critical": 29
+    },
+    {
+      "label": "Bot",
+      "None": 1416,
+      "Low": 532,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "DDoS",
+      "None": 101346,
+      "Low": 26649,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "DoS GoldenEye",
+      "None": 7874,
+      "Low": 2405,
+      "Medium": 0,
+      "High": 2,
+      "Critical": 0
+    },
+    {
+      "label": "DoS Hulk",
+      "None": 35987,
+      "Low": 136656,
+      "Medium": 24,
+      "High": 5,
+      "Critical": 16
+    },
+    {
+      "label": "DoS Slowhttptest",
+      "None": 870,
+      "Low": 1571,
+      "Medium": 0,
+      "High": 2787,
+      "Critical": 0
+    },
+    {
+      "label": "DoS slowloris",
+      "None": 2367,
+      "Low": 3017,
+      "Medium": 0,
+      "High": 1,
+      "Critical": 0
+    },
+    {
+      "label": "FTP-Patator",
+      "None": 5927,
+      "Low": 0,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "Heartbleed",
+      "None": 0,
+      "Low": 7,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "Infiltration",
+      "None": 9,
+      "Low": 19,
+      "Medium": 5,
+      "High": 0,
+      "Critical": 2
+    },
+    {
+      "label": "PortScan",
+      "None": 90395,
+      "Low": 297,
+      "Medium": 2,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "SSH-Patator",
+      "None": 3217,
+      "Low": 0,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "Web Attack - Brute Force",
+      "None": 1470,
+      "Low": 0,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "Web Attack - Sql Injection",
+      "None": 21,
+      "Low": 0,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    },
+    {
+      "label": "Web Attack - XSS",
+      "None": 650,
+      "Low": 2,
+      "Medium": 0,
+      "High": 0,
+      "Critical": 0
+    }
+  ],
+  "severity_bands_note": "Descriptive only. Band edges were fixed from held-out Monday scores before looking at the test days. Attack share is not monotonic in the band, so bands describe rarity, not risk."
 }

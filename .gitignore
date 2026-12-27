@@ -11,3 +11,5 @@ dist/
 data/
 *.csv
 !backend/sample/*.csv
+*.db
+*.sqlite

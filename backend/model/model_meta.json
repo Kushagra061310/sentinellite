@@ -75,5 +75,12 @@
   },
   "trained_on": "first 80% of cleaned Monday (benign only), 401,692 rows",
   "sklearn_version": "1.10.0",
-  "dataset": "CIC-IDS2017 (MachineLearningCSV)"
+  "dataset": "CIC-IDS2017 (MachineLearningCSV)",
+  "severity_edges": {
+    "low": 0.07804847060334669,
+    "medium": 0.14683322329213255,
+    "high": 0.159815896975525,
+    "critical": 0.16026247043759645
+  },
+  "severity_note": "Heuristic: severity is how rare a flow's anomaly score is among held-out normal Monday traffic (99th / 99.9th / 99.99th percentile / maximum). Not a validated risk score."
 }
