@@ -5,10 +5,12 @@ import os
 import random
 import zlib
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -165,3 +167,117 @@ def get_alert(alert_id: int, session: Session = Depends(get_session)):
     if a is None:
         raise HTTPException(status_code=404, detail="alert not found")
     return alert_out(a, full=True)
+
+# ---------------------------------------------------------------- approvals and audit
+
+
+class Decision(BaseModel):
+    decision: Literal["approved", "rejected"]
+    note: str | None = Field(default=None, max_length=500)
+    decided_by: str = Field(default="admin", max_length=60)
+
+
+def approval_out(ap, alert):
+    return {
+        "id": ap.id,
+        "alert_id": ap.alert_id,
+        "proposed_action": ap.proposed_action,
+        "decision": ap.decision,
+        "decided_by": ap.decided_by,
+        "decided_at": iso(ap.decided_at),
+        "note": ap.note,
+        "action_result": ap.action_result,
+        "rolled_back": ap.rolled_back,
+        "rolled_back_at": iso(ap.rolled_back_at),
+        "alert": {
+            "level": alert.level,
+            "score": round(alert.score, 4),
+            "sim_src_ip": alert.sim_src_ip,
+            "status": alert.status,
+            "created_at": iso(alert.created_at),
+        },
+    }
+
+
+def load_approval(session, approval_id):
+    ap = session.get(db.Approval, approval_id)
+    if ap is None:
+        raise HTTPException(status_code=404, detail="approval not found")
+    return ap, session.get(db.Alert, ap.alert_id)
+
+
+@app.get("/api/approvals")
+def list_approvals(
+    decision: Literal["pending", "approved", "rejected"] | None = None,
+    limit: int = Query(50, ge=1, le=200),
+    session: Session = Depends(get_session),
+):
+    q = (select(db.Approval, db.Alert)
+         .join(db.Alert, db.Alert.id == db.Approval.alert_id)
+         .order_by(db.Approval.id.desc()).limit(limit))
+    if decision:
+        q = q.where(db.Approval.decision == decision)
+    return {"approvals": [approval_out(ap, al) for ap, al in session.execute(q).all()]}
+
+
+@app.post("/api/approvals/{approval_id}/decide")
+def decide(approval_id: int, body: Decision, session: Session = Depends(get_session)):
+    """Approve or reject a proposed response. Approving only SIMULATES the action."""
+    ap, alert = load_approval(session, approval_id)
+    if ap.decision != "pending":
+        raise HTTPException(status_code=409, detail=f"already {ap.decision}")
+    ap.decision = body.decision
+    ap.decided_by = body.decided_by
+    ap.decided_at = db.utcnow()
+    ap.note = body.note
+    db.audit(session, "approval_decided", alert_id=alert.id, actor=body.decided_by,
+             detail={"decision": body.decision, "note": body.note})
+    if body.decision == "approved":
+        ap.action_result = (f"SIMULATED: {alert.sim_src_ip} added to the block list. "
+                            "No real firewall was changed.")
+        alert.status = "actioned"
+        db.audit(session, "action_simulated", alert_id=alert.id, actor=body.decided_by,
+                 detail={"action": ap.proposed_action})
+    else:
+        alert.status = "rejected"
+    session.commit()
+    return approval_out(ap, alert)
+
+
+@app.post("/api/approvals/{approval_id}/rollback")
+def rollback(
+    approval_id: int,
+    decided_by: str = Query("admin", max_length=60),
+    session: Session = Depends(get_session),
+):
+    """Undo an approved (simulated) action."""
+    ap, alert = load_approval(session, approval_id)
+    if ap.decision != "approved":
+        raise HTTPException(status_code=409, detail="only approved actions can be rolled back")
+    if ap.rolled_back:
+        raise HTTPException(status_code=409, detail="already rolled back")
+    ap.rolled_back = True
+    ap.rolled_back_at = db.utcnow()
+    ap.action_result = ((ap.action_result or "")
+                        + f" ROLLED BACK: {alert.sim_src_ip} removed from the block list.")
+    alert.status = "rolled_back"
+    db.audit(session, "action_rolled_back", alert_id=alert.id, actor=decided_by,
+             detail={"action": ap.proposed_action})
+    session.commit()
+    return approval_out(ap, alert)
+
+
+@app.get("/api/audit")
+def list_audit(
+    alert_id: int | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    session: Session = Depends(get_session),
+):
+    q = select(db.AuditLog).order_by(db.AuditLog.id.desc()).limit(limit)
+    if alert_id is not None:
+        q = q.where(db.AuditLog.alert_id == alert_id)
+    return {"entries": [
+        {"id": e.id, "ts": iso(e.ts), "alert_id": e.alert_id, "event": e.event,
+         "actor": e.actor, "detail": e.detail}
+        for e in session.scalars(q)
+    ]}
