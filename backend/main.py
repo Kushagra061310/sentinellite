@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+import auth
 import db
 import detector
 import explainer
@@ -22,7 +23,8 @@ BASE = Path(__file__).parent
 SAMPLE = BASE / "sample" / "replay_sample.csv"
 RESULTS = BASE / "model" / "evaluation_results.json"
 
-app = FastAPI(title="SentinelLite API")
+app = FastAPI(title="SentinelLite API", dependencies=[Depends(auth.guard)])
+app.include_router(auth.router)
 
 frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
@@ -252,16 +254,16 @@ def decide(approval_id: int, body: Decision, session: Session = Depends(get_sess
     if ap.decision != "pending":
         raise HTTPException(status_code=409, detail=f"already {ap.decision}")
     ap.decision = body.decision
-    ap.decided_by = body.decided_by
+    ap.decided_by = "admin"
     ap.decided_at = db.utcnow()
     ap.note = body.note
-    db.audit(session, "approval_decided", alert_id=alert.id, actor=body.decided_by,
+    db.audit(session, "approval_decided", alert_id=alert.id, actor="admin",
              detail={"decision": body.decision, "note": body.note})
     if body.decision == "approved":
         ap.action_result = (f"SIMULATED: {alert.sim_src_ip} added to the block list. "
                             "No real firewall was changed.")
         alert.status = "actioned"
-        db.audit(session, "action_simulated", alert_id=alert.id, actor=body.decided_by,
+        db.audit(session, "action_simulated", alert_id=alert.id, actor="admin",
                  detail={"action": ap.proposed_action})
     else:
         alert.status = "rejected"
@@ -286,7 +288,7 @@ def rollback(
     ap.action_result = ((ap.action_result or "")
                         + f" ROLLED BACK: {alert.sim_src_ip} removed from the block list.")
     alert.status = "rolled_back"
-    db.audit(session, "action_rolled_back", alert_id=alert.id, actor=decided_by,
+    db.audit(session, "action_rolled_back", alert_id=alert.id, actor="admin",
              detail={"action": ap.proposed_action})
     session.commit()
     return approval_out(ap, alert)
