@@ -1,6 +1,6 @@
 """Database tables for alerts, approvals and the audit log (SQLAlchemy 2.x).
 
-Locally this uses a SQLite file. In production set DATABASE_URL to a hosted Postgres.
+Locally this uses a SQLite file unless DATABASE_URL is set (in the environment or backend/.env).
 """
 import os
 from datetime import datetime, timezone
@@ -9,9 +9,22 @@ from pathlib import Path
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, String, Text,
                         create_engine, event)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.pool import NullPool
+
+# Local runs: read backend/.env. Real environment variables win.
+_env = Path(__file__).parent / ".env"
+if _env.exists():
+    for _line in _env.read_text(encoding="utf-8-sig").splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+        _key, _value = _line.split("=", 1)
+        os.environ.setdefault(_key.strip(), _value.strip().strip("\"'"))
 
 if os.getenv("DATABASE_URL"):
     DATABASE_URL = os.environ["DATABASE_URL"]
+    if DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 elif os.getenv("VERCEL"):
     # Vercel's filesystem is read-only except /tmp, and /tmp does not persist between runs.
     DATABASE_URL = "sqlite:////tmp/sentinellite.db"
@@ -19,9 +32,13 @@ else:
     DATABASE_URL = f"sqlite:///{(Path(__file__).parent / 'sentinellite.db').as_posix()}"
 IS_SQLITE = DATABASE_URL.startswith("sqlite")
 
-engine = create_engine(
-    DATABASE_URL, connect_args={"check_same_thread": False} if IS_SQLITE else {}
-)
+if IS_SQLITE:
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    # Supabase's pooler manages connections, and its transaction mode
+    # does not support prepared statements.
+    engine = create_engine(DATABASE_URL, poolclass=NullPool,
+                           connect_args={"prepare_threshold": None, "sslmode": "require"})
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
