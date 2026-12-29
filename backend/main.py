@@ -4,6 +4,7 @@ import json
 import os
 import random
 import zlib
+from datetime import timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 
 import db
 import detector
-
+import explainer
 BASE = Path(__file__).parent
 SAMPLE = BASE / "sample" / "replay_sample.csv"
 RESULTS = BASE / "model" / "evaluation_results.json"
@@ -77,6 +78,7 @@ def alert_out(a, full=False):
         "status": a.status,
         "proposed_action": a.proposed_action,
         "explanation": a.explanation,
+        "explanation_source": a.explanation_source,
         "true_label_demo_only": a.true_label,
     }
     if full:
@@ -168,6 +170,29 @@ def get_alert(alert_id: int, session: Session = Depends(get_session)):
         raise HTTPException(status_code=404, detail="alert not found")
     return alert_out(a, full=True)
 
+@app.post("/api/alerts/{alert_id}/explain")
+def explain_alert(alert_id: int, session: Session = Depends(get_session)):
+    a = session.get(db.Alert, alert_id)
+    if a is None:
+        raise HTTPException(status_code=404, detail="alert not found")
+    # Reuse a saved Gemini answer; a template answer may be retried.
+    if a.explanation_source != "llm":
+        used = session.scalar(
+            select(func.count()).select_from(db.AuditLog).where(
+                db.AuditLog.event == "alert_explained",
+                db.AuditLog.ts >= db.utcnow() - timedelta(days=1)))
+        vec = detector.vectorise(a.flow)
+        if used < int(os.getenv("EXPLAIN_DAILY_CAP", "50")):
+            result = explainer.explain(vec, a.level)
+        else:
+            packet = explainer.build_packet(vec, a.level)
+            result = {"text": explainer.template(packet), "source": "template", "model": None}
+        a.explanation = result["text"]
+        a.explanation_source = result["source"]
+        db.audit(session, "alert_explained", alert_id=a.id,
+                 detail={"source": result["source"], "model": result["model"]})
+        session.commit()
+    return alert_out(a)
 # ---------------------------------------------------------------- approvals and audit
 
 

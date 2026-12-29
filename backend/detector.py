@@ -91,3 +91,39 @@ def level_of(s):
     if s > e["low"]:
         return "low"
     return "none"
+
+
+
+# ---- Evidence: which features lie outside Monday's normal range -----------------------
+def evidence(vec, k=5):
+    """List the features that fall outside the 1st-99th percentile range of Monday's
+    benign training traffic, largest exceedance first.
+
+    'exceedance' = how far beyond the range edge the value is, in units of the width of
+    that range on the signed-log scale (width is never taken as less than 1).
+    This points an analyst at where a flow looks unusual. It is NOT an explanation of the
+    Isolation Forest's internal decision: a flow can be flagged with no feature outside range.
+    """
+    meta, _ = load()
+    base = meta["feature_baseline"]
+    names = meta["feature_cols"]
+    vec = np.asarray(vec, dtype=np.float64)
+    found = []
+    for i, name in enumerate(names):
+        b = base[name]
+        x = float(vec[i])
+        if x > b["p99"]:
+            side, edge = "above", b["p99"]
+        elif x < b["p01"]:
+            side, edge = "below", b["p01"]
+        else:
+            continue
+        width = max(float(signed_log(b["p99"])) - float(signed_log(b["p01"])), 1.0)
+        exceed = abs(float(signed_log(x)) - float(signed_log(edge))) / width
+        found.append({
+            "feature": name, "value": x, "side": side,
+            "monday_median": b["median"], "monday_p01": b["p01"], "monday_p99": b["p99"],
+            "exceedance": round(exceed, 2),
+        })
+    found.sort(key=lambda f: -f["exceedance"])
+    return {"n_out_of_range": len(found), "n_features": len(names), "top": found[:k]}
