@@ -72,7 +72,7 @@ def alert_out(a, full=False):
         "id": a.id,
         "created_at": iso(a.created_at),
         "source": a.source,
-        "score": round(a.score, 4),
+        "score": None if a.source == "rule" else round(a.score, 4),
         "level": a.level,
         "sim_src_ip": a.sim_src_ip,
         "status": a.status,
@@ -176,7 +176,7 @@ def explain_alert(alert_id: int, session: Session = Depends(get_session)):
     if a is None:
         raise HTTPException(status_code=404, detail="alert not found")
     # Reuse a saved Gemini answer; a template answer may be retried.
-    if a.explanation_source != "llm":
+    if a.source != "rule" and a.explanation_source != "llm":
         used = session.scalar(
             select(func.count()).select_from(db.AuditLog).where(
                 db.AuditLog.event == "alert_explained",
@@ -216,7 +216,7 @@ def approval_out(ap, alert):
         "rolled_back_at": iso(ap.rolled_back_at),
         "alert": {
             "level": alert.level,
-            "score": round(alert.score, 4),
+            "score": None if alert.source == "rule" else round(alert.score, 4),
             "sim_src_ip": alert.sim_src_ip,
             "status": alert.status,
             "created_at": iso(alert.created_at),
@@ -306,3 +306,8 @@ def list_audit(
          "actor": e.actor, "detail": e.detail}
         for e in session.scalars(q)
     ]}
+
+
+import rule_api  # noqa: E402
+
+rule_api.register(app, get_session)
