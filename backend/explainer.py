@@ -89,6 +89,8 @@ def validate(reply, packet):
     bad = BANNED.search(text)
     if bad:
         raise ValueError(f"banned word: {bad.group(0)}")
+    if re.search(r"features_out_of_range|features_total|rarity_level", text):
+        raise ValueError("internal field name in text")
     invented = numbers(text) - numbers(json.dumps(packet)) - {1.0, 99.0}
     if invented:
         raise ValueError(f"numbers not in the evidence: {sorted(invented)}")
