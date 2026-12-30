@@ -10,6 +10,7 @@ export default function App() {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState(null);
 
   function logOut() {
     sessionStorage.removeItem("token");
@@ -49,6 +50,13 @@ export default function App() {
     }
     setBusy(false);
   }
+
+  const open = (id) => run(async () => setSelected(await api(`/api/alerts/${id}`)));
+
+  const explain = (id) => run(async () => {
+    const res = await api(`/api/alerts/${id}/explain`, { method: "POST" });
+    setSelected(res);
+  });
 
   const logIn = (e) => {
     e.preventDefault();
@@ -110,6 +118,29 @@ export default function App() {
 
       <p role="status">{busy ? "Working..." : message}</p>
 
+      {selected && (
+        <section className="detail" aria-label="Alert details">
+          <h2>Alert #{selected.id}: {selected.level}</h2>
+          <p>
+            {selected.source === "rule" ? "Matched a login rule." : `Flagged by the ML model, anomaly score ${selected.score}.`}
+            {" "}Simulated source {selected.sim_src_ip}. Status: {selected.status.replaceAll("_", " ")}.
+          </p>
+          <p>{selected.explanation || "No explanation yet."}</p>
+          {selected.explanation && (
+            <p className="muted">
+              Written by {selected.explanation_source === "llm" ? "Gemini from measured evidence; check it before relying on it" : "a fixed template"}.
+            </p>
+          )}
+          {selected.true_label_demo_only && (
+            <p className="muted">Dataset label, shown for the demo only and unknown to the detector: {selected.true_label_demo_only}</p>
+          )}
+          {token && selected.source !== "rule" && selected.explanation_source !== "llm" && (
+            <button disabled={busy} onClick={() => explain(selected.id)}>Explain this alert</button>
+          )}{" "}
+          <button onClick={() => setSelected(null)}>Close</button>
+        </section>
+      )}
+
       {!data ? <p>Loading alerts...</p> : data.alerts.length === 0 ? (
         <p>No alerts at this level. Log in and replay traffic to create some.</p>
       ) : (
@@ -122,7 +153,7 @@ export default function App() {
             <tbody>
               {data.alerts.map((a) => (
                 <tr key={a.id} className={a.level}>
-                  <td>#{a.id}</td>
+                  <td><button onClick={() => open(a.id)} aria-label={`Open alert ${a.id}`}>#{a.id}</button></td>
                   <td>{a.level}</td>
                   <td>{a.source === "rule" ? "Login rule" : "ML model"}</td>
                   <td>{a.sim_src_ip}</td>

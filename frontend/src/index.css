@@ -29,3 +29,5 @@ td:first-child { border-left: 6px solid var(--low); }
 tr.critical td:first-child { border-left: 14px solid var(--critical); }
 tr.high td:first-child { border-left: 11px solid var(--high); }
 tr.medium td:first-child { border-left: 8px solid var(--medium); }
+.detail { background: var(--sheet); border: 2px solid var(--ink); border-radius: 4px; padding: 0 1rem 1rem; margin-bottom: 1rem; max-width: 75ch; }
+.muted { color: var(--muted); }
