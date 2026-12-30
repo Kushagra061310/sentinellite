@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Approvals from "./Approvals.jsx";
+import Model from "./Model.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const LEVELS = ["all", "critical", "high", "medium", "low"];
@@ -104,9 +105,12 @@ export default function App() {
         <button aria-pressed={view === "approvals"} onClick={() => { setSelected(null); setView("approvals"); }}>
           Approvals and audit
         </button>
+        <button aria-pressed={view === "model"} onClick={() => { setSelected(null); setView("model"); }}>
+          Model results
+        </button>
       </nav>
 
-      {view === "approvals" ? <Approvals api={api} token={token} onChange={load} /> : (
+      {view === "model" ? <Model api={api} /> : view === "approvals" ? <Approvals api={api} token={token} onChange={load} /> : (
       <>
       <div className="bar">
         <label>

@@ -34,3 +34,4 @@ tr.medium td:first-child { border-left: 8px solid var(--medium); }
 nav.bar { margin-bottom: 1rem; }
 button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 td.wrap { white-space: normal; min-width: 18rem; }
+.plain td:first-child { border-left: 0; }
