@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import Approvals from "./Approvals.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const LEVELS = ["all", "critical", "high", "medium", "low"];
@@ -11,6 +12,7 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [view, setView] = useState("alerts");
 
   function logOut() {
     sessionStorage.removeItem("token");
@@ -97,6 +99,15 @@ export default function App() {
         network flow is, not how dangerous.
       </p>
 
+      <nav className="bar">
+        <button aria-pressed={view === "alerts"} onClick={() => setView("alerts")}>Alerts</button>
+        <button aria-pressed={view === "approvals"} onClick={() => { setSelected(null); setView("approvals"); }}>
+          Approvals and audit
+        </button>
+      </nav>
+
+      {view === "approvals" ? <Approvals api={api} token={token} onChange={load} /> : (
+      <>
       <div className="bar">
         <label>
           Level{" "}
@@ -164,6 +175,8 @@ export default function App() {
             </tbody>
           </table>
         </div>
+      )}
+      </>
       )}
     </main>
   );

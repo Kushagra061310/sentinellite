@@ -31,3 +31,6 @@ tr.high td:first-child { border-left: 11px solid var(--high); }
 tr.medium td:first-child { border-left: 8px solid var(--medium); }
 .detail { background: var(--sheet); border: 2px solid var(--ink); border-radius: 4px; padding: 0 1rem 1rem; margin-bottom: 1rem; max-width: 75ch; }
 .muted { color: var(--muted); }
+nav.bar { margin-bottom: 1rem; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+td.wrap { white-space: normal; min-width: 18rem; }
