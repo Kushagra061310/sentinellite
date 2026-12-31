@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import db
+import dispatcher
 import rules
 
 
@@ -41,4 +42,5 @@ def register(app, get_session):
                          detail={"action": action})
                 pending += 1
         session.commit()
+        dispatcher.route_pending(session)
         return {"alerts_created": len(found), "already_present": 0, "pending_approvals": pending}

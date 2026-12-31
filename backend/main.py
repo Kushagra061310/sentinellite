@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 import auth
 import db
+import dispatcher
 import detector
 import explainer
 BASE = Path(__file__).parent
@@ -145,6 +146,7 @@ def replay(
             pending += 1
         by_level[level] += 1
     session.commit()
+    dispatcher.route_pending(session)
     return {"scored": len(chosen), "alerts_created": sum(by_level.values()),
             "by_level": by_level, "pending_approvals": pending}
 
